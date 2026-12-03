@@ -7,7 +7,11 @@
 <script>
 function downloadhen()
 {
-	window.location.href = window.location.href.replace(/[^/]*$/, '') + fwVersion + '/PS3HEN.p3t';
+	window.location.href = window.location.href.replace(/[^/]*$/, '') + 'x/' + fwVersion + '/PS3HEN.p3t';
+}
+function downloadhenD()
+{
+	window.location.href = window.location.href.replace(/[^/]*$/, '') + 'x/' + fwVersion + 'D/PS3HEN.p3t';
 }
 
 function initROP(init)
@@ -47,6 +51,7 @@ function initROP(init)
 		index_key_addr=usb_fp_addr+usb_sp.convertedSize();
 		//############################ Building stack frame ###############################################################
 		stack_frame=stack_frame_hookup()
+		+store_word(0x89FFFF00,hen_installer_bytes)
 		+store_word(0x8a000004,sp_exit)
 		+store_word(0x8a000014,gadget_mod8_addr)
 		+syscall(sc_fs_open,usb_fp_addr,fs_flag_readonly,0x8e000000,0,0,0,0,0)
@@ -115,7 +120,7 @@ function initROP(init)
 function triggerX()
 {
 		clearLogEntry();
-		showResult(hr+"<h2><b><span style='color:#fcee0a;'>Установка HEN...</span></b></h2>");
+		showResult(hr+"<h2><b><span style='color:#e6f7ff;'>Установка HEN...</span></b></h2>");
 		disable_all();
 		setTimeout(trigger,1000,jump_1_addr);
 		setTimeout(rop_exit_hen,5000,hr+"<h1><b><font color=%22386E38%22>HEN установлен</font></b></h1>","<h1><b><font color='red'>Ошибка HEN! Перезагрузите PS3 и попробуйте снова</font></b></h1>");
@@ -124,7 +129,7 @@ function triggerX()
 </script>
 </head>
 	<body id="bodyId" onload="javascript:downloadhen()">
-	<style>html{background:#05060a}body{margin:0;color:#e6f7ff;font-family:Arial,Helvetica,sans-serif}.card{position:absolute;left:56px;top:70px;width:600px;padding:34px 0 34px;text-align:center;background:#05060a;border:1px solid #02d7f2;border-left:4px solid #fcee0a}.tag{color:#02d7f2;font-size:15px;letter-spacing:6px}h1.t{color:#fcee0a;font-size:110px;line-height:120px;margin:0;letter-spacing:10px;}.line{width:300px;height:2px;margin:6px auto 26px;background:#ff003c}#btnROP{background:#fcee0a;color:#05060a;border:0;padding:16px 42px;font-size:22px;font-weight:bold;letter-spacing:4px}#result{margin-top:20px;color:#02d7f2}#result hr{display:none}#result h1,#result h2,#result h3{font-size:22px;margin:6px 0}.sign{position:absolute;right:34px;bottom:24px;color:#02d7f2;font-size:16px;letter-spacing:3px}.sign b{color:#fcee0a}.hid{display:none}</style>
+	<style>html{height:100%;background:#05060a url(bg960.jpg) no-repeat center center;-webkit-background-size:100% 100%;background-size:100% 100%}body{margin:0;color:#e6f7ff;font-family:Arial,Helvetica,sans-serif}.card{position:absolute;left:56px;top:70px;width:600px;padding:34px 0 34px;text-align:center;background:#05060a;border:1px solid #02d7f2;border-left:4px solid #fcee0a}.tag{color:#02d7f2;font-size:15px;letter-spacing:6px}h1.t{color:#fcee0a;font-size:110px;line-height:120px;margin:0;letter-spacing:10px;text-shadow:4px 0 #ff003c,-4px 0 #02d7f2}.line{width:300px;height:2px;margin:6px auto 26px;background:#ff003c}#btnROP{background:#fcee0a;color:#05060a;border:0;padding:16px 42px;font-size:22px;font-weight:bold;letter-spacing:4px}#result{margin-top:20px;color:#02d7f2}#result hr{display:none}#result h1,#result h2,#result h3{font-size:22px;margin:6px 0}.sign{position:absolute;right:34px;bottom:24px;color:#02d7f2;font-size:16px;letter-spacing:3px}.sign b{color:#fcee0a}.hid{display:none}</style>
 	<div class="card"><div class="tag" id="fwt">PS3</div><h1 class="t">HEN</h1><div class="line"></div>
 	<div id="headerId" class="hid"></div>
 	<button id="btnROP" type="button" onclick="initROP(true);" autofocus>УСТАНОВИТЬ HEN</button>
@@ -138,9 +143,8 @@ function triggerX()
 	<script>
 		writeEnvInfo();
 		document.getElementById('fwt').innerHTML='ПРОШИВКА '+fwVersion;
-		ps3chk();
 		setTimeout(initROP,1000,true);
-		autoclose();
+		ps3chk();
 	</script>
 	</body>
 </html>
