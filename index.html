@@ -899,6 +899,72 @@ function prog(p)
 	p=Math.round(p);
 	return "<div class='st'>ПОДГОТОВКА "+p+"%</div><div class='bar'><div style='width:"+p+"%'></div></div>";
 }
+var WM="http://127.0.0.1",ICN="/dev_hdd0/911hen/hen_enable.png",ICN_URL="https://911hen.github.io/911/hen_enable.png";
+var BAT="abort if exist /dev_hdd0/911hen/installed.png|abort if not exist /dev_hdd0/911hen/hen_enable.png|copy /dev_blind/vsh/resource/explore/icon/hen_enable.png=/dev_hdd0/911hen/backup_hen_enable.png|fcopy /dev_hdd0/911hen/hen_enable.png=/dev_blind/vsh/resource/explore/icon/hen_enable.png|copy /dev_hdd0/911hen/hen_enable.png=/dev_hdd0/911hen/installed.png|/dev_blind?0|popup 911 HEN icon installed";
+function wmGet(p,cb,ms)
+{
+	var i=new Image(),d=false;
+	function f(ok){if(d){return;}d=true;if(cb){cb(ok);}}
+	i.onload=function(){f(true);};
+	i.onerror=function(){f(false);};
+	setTimeout(function(){f(false);},ms||6000);
+	i.src=WM+p;
+}
+function wmMsg(top,txt)
+{
+	document.getElementById('fw').innerHTML=top;
+	document.getElementById('tl').innerHTML="";
+	document.getElementById('go').style.display='none';
+	showResult(txt);
+}
+function wmDone()
+{
+	wmMsg("HEN АКТИВЕН","<div class='ok'>ИКОНКА 911 HEN УСТАНОВЛЕНА</div><div class='warn'>Перезагрузите PS3, чтобы увидеть новую иконку</div>");
+}
+function wmWait(n)
+{
+	wmGet(ICN,function(ok){
+		if(ok){wmRun();}
+		else if(n>0){setTimeout(function(){wmWait(n-1);},2000);}
+		else{wmMsg("HEN АКТИВЕН","<div class='err'>НЕ УДАЛОСЬ СКАЧАТЬ ИКОНКУ</div><div class='warn'>Откройте эту страницу ещё раз</div>");}
+	},4000);
+}
+function wmRun()
+{
+	showResult(prog(80));
+	wmGet("/mount.ps3/dev_hdd0/911hen/icon.bat",function(){
+		setTimeout(function(){
+			wmGet("/dev_hdd0/911hen/installed.png",function(ok){
+				if(ok){wmDone();}
+				else{wmMsg("HEN АКТИВЕН","<div class='err'>ИКОНКА НЕ ЗАПИСАЛАСЬ</div><div class='warn'>Откройте эту страницу ещё раз</div>");}
+			},4000);
+		},5000);
+	},8000);
+}
+function wmInstall()
+{
+	wmMsg("HEN АКТИВЕН",prog(10));
+	wmGet("/write.ps3?f=/dev_hdd0/911hen/icon.bat&t="+encodeURIComponent(BAT),function(){
+		showResult(prog(30));
+		wmGet(ICN,function(have){
+			if(have){wmRun();return;}
+			wmGet("/download.ps3?to=/dev_hdd0/911hen&url="+ICN_URL,function(){
+				showResult(prog(50));
+				wmWait(30);
+			},8000);
+		},4000);
+	},6000);
+}
+function wmCheck()
+{
+	wmGet("/dev_flash/vsh/resource/explore/icon/hen_enable.png",function(active){
+		if(!active){return;}
+		wmGet("/dev_hdd0/911hen/installed.png",function(done){
+			if(done){wmDone();}
+			else{wmInstall();}
+		},4000);
+	},3000);
+}
 function setup()
 {
 	var sup=["4.80","4.81","4.82","4.83","4.84","4.85","4.86","4.87","4.88","4.89","4.90","4.91","4.92","4.93"];
@@ -916,6 +982,7 @@ function setup()
 	{
 		fwEl.innerHTML="ПРОШИВКА "+fwv;
 		tl.innerHTML="Вы в одном шаге от <b>цифрового киберпанка</b>";
+		wmCheck();
 	}
 	else if(parseFloat(fwv)<4.80)
 	{
