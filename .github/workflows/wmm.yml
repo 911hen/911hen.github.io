@@ -1,0 +1,29 @@
+name: fetch-webman
+on:
+  push:
+    paths: ['.github/workflows/wmm.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download latest webMAN MOD installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p wmm tmpdl
+          gh release download --repo aldostools/webMAN-MOD --pattern '*.pkg' --dir tmpdl
+          ls -la tmpdl
+          f=$(ls tmpdl/*.pkg | grep -i installer | grep -vi lite | head -1)
+          [ -z "$f" ] && f=$(ls tmpdl/*.pkg | grep -vi lite | head -1)
+          cp "$f" wmm/webMAN_MOD_Installer.pkg
+          basename "$f" > wmm/version.txt
+          rm -rf tmpdl
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add wmm
+          git commit -m "Add webMAN MOD installer" || echo "nothing to commit"
+          git push
