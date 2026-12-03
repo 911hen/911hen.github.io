@@ -1,0 +1,24 @@
+name: fetch-hen
+on:
+  push:
+    paths: ['.github/workflows/hen.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy HEN packages 4.80-4.93
+        run: |
+          git clone --depth 1 https://github.com/ps3addict/alternate /tmp/alt
+          for v in 4.80 4.81 4.82 4.83 4.84 4.85 4.86 4.87 4.88 4.89 4.90 4.91 4.92 4.93; do
+            mkdir -p "$v"; cp "/tmp/alt/$v/HEN.pkg" "$v/HEN.pkg"
+          done
+          md5sum 4.*/HEN.pkg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 4.*
+          git commit -m "Add HEN packages 4.80-4.93" || echo "nothing to commit"
+          git push
