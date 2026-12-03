@@ -899,8 +899,10 @@ function prog(p)
 	p=Math.round(p);
 	return "<div class='st'>ПОДГОТОВКА "+p+"%</div><div class='bar'><div style='width:"+p+"%'></div></div>";
 }
-var WM="http://127.0.0.1",ICN="/dev_hdd0/911hen/hen_enable.png",ICN_URL="https://911hen.github.io/911/hen_enable.png";
-var BAT="abort if exist /dev_hdd0/911hen/installed.png|abort if not exist /dev_hdd0/911hen/hen_enable.png|copy /dev_blind/vsh/resource/explore/icon/hen_enable.png=/dev_hdd0/911hen/backup_hen_enable.png|fcopy /dev_hdd0/911hen/hen_enable.png=/dev_blind/vsh/resource/explore/icon/hen_enable.png|copy /dev_hdd0/911hen/hen_enable.png=/dev_hdd0/911hen/installed.png|/dev_blind?0|popup 911 HEN icon installed";
+var WM="http://127.0.0.1",D="/dev_hdd0/911hen",ICN=D+"/hen_enable.png",WAL=D+"/wallpaper.png";
+var SRC=baseURL+"911/";
+var BAT_ICON="abort if exist "+D+"/installed.png|abort if not exist "+ICN+"|copy /dev_blind/vsh/resource/explore/icon/hen_enable.png="+D+"/backup_hen_enable.png|fcopy "+ICN+"=/dev_blind/vsh/resource/explore/icon/hen_enable.png|copy "+ICN+"="+D+"/installed.png|/dev_blind?0|popup 911 HEN icon installed";
+var BAT_WALL="abort if exist "+D+"/wall_set|abort if not exist "+WAL+"|md /dev_hdd0/home/$USERID$/theme|copy "+WAL+"=/dev_hdd0/home/$USERID$/theme/wallpaper.png|md "+D+"/wall_set|popup 911 HEN wallpaper set";
 function wmGet(p,cb,ms)
 {
 	var i=new Image(),d=false;
@@ -917,51 +919,63 @@ function wmMsg(top,txt)
 	document.getElementById('go').style.display='none';
 	showResult(txt);
 }
-function wmDone()
+function wmFail(t)
 {
-	wmMsg("HEN АКТИВЕН","<div class='ok'>ИКОНКА 911 HEN УСТАНОВЛЕНА</div><div class='warn'>Перезагрузите PS3, чтобы увидеть новую иконку</div>");
+	wmMsg("HEN АКТИВЕН","<div class='err'>"+t+"</div><div class='warn'>Откройте эту страницу ещё раз</div>");
 }
-function wmWait(n)
+function wmPoll(path,n,cb)
 {
-	wmGet(ICN,function(ok){
-		if(ok){wmRun();}
-		else if(n>0){setTimeout(function(){wmWait(n-1);},2000);}
-		else{wmMsg("HEN АКТИВЕН","<div class='err'>НЕ УДАЛОСЬ СКАЧАТЬ ИКОНКУ</div><div class='warn'>Откройте эту страницу ещё раз</div>");}
+	wmGet(path,function(ok){
+		if(ok){cb(true);}
+		else if(n>0){setTimeout(function(){wmPoll(path,n-1,cb);},2000);}
+		else{cb(false);}
 	},4000);
 }
-function wmRun()
+function wmFetch(path,name,cb)
 {
-	showResult(prog(80));
-	wmGet("/mount.ps3/dev_hdd0/911hen/icon.bat",function(){
-		setTimeout(function(){
-			wmGet("/dev_hdd0/911hen/installed.png",function(ok){
-				if(ok){wmDone();}
-				else{wmMsg("HEN АКТИВЕН","<div class='err'>ИКОНКА НЕ ЗАПИСАЛАСЬ</div><div class='warn'>Откройте эту страницу ещё раз</div>");}
-			},4000);
-		},5000);
-	},8000);
+	wmGet(path,function(have){
+		if(have){cb(true);return;}
+		wmGet("/download.ps3?to="+D+"&url="+SRC+name,function(){wmPoll(path,30,cb);},8000);
+	},4000);
 }
-function wmInstall()
+function wmFinish()
 {
-	wmMsg("HEN АКТИВЕН",prog(10));
-	wmGet("/write.ps3?f=/dev_hdd0/911hen/icon.bat&t="+encodeURIComponent(BAT),function(){
-		showResult(prog(30));
-		wmGet(ICN,function(have){
-			if(have){wmRun();return;}
-			wmGet("/download.ps3?to=/dev_hdd0/911hen&url="+ICN_URL,function(){
-				showResult(prog(50));
-				wmWait(30);
+	wmMsg("HEN АКТИВЕН","<div class='ok'>911 HEN УСТАНОВЛЕН</div><div class='warn'>Новая иконка и обои появятся после перезагрузки PS3</div>");
+}
+function wmWall()
+{
+	showResult(prog(70));
+	wmFetch(WAL,"wallpaper.png",function(ok){
+		if(!ok){wmFail("НЕ УДАЛОСЬ СКАЧАТЬ ОБОИ");return;}
+		wmGet("/write.ps3?f="+D+"/wall.bat&t="+encodeURIComponent(BAT_WALL),function(){
+			wmGet("/mount.ps3"+D+"/wall.bat",function(){setTimeout(wmFinish,3000);},8000);
+		},6000);
+	});
+}
+function wmIcon()
+{
+	showResult(prog(20));
+	wmFetch(ICN,"hen_enable.png",function(ok){
+		if(!ok){wmFail("НЕ УДАЛОСЬ СКАЧАТЬ ИКОНКУ");return;}
+		showResult(prog(45));
+		wmGet("/write.ps3?f="+D+"/icon.bat&t="+encodeURIComponent(BAT_ICON),function(){
+			wmGet("/mount.ps3"+D+"/icon.bat",function(){
+				setTimeout(function(){
+					wmGet(D+"/installed.png",function(done){
+						if(done){wmWall();}else{wmFail("ИКОНКА НЕ ЗАПИСАЛАСЬ");}
+					},4000);
+				},5000);
 			},8000);
-		},4000);
-	},6000);
+		},6000);
+	});
 }
 function wmCheck()
 {
 	wmGet("/dev_flash/vsh/resource/explore/icon/hen_enable.png",function(active){
 		if(!active){return;}
-		wmGet("/dev_hdd0/911hen/installed.png",function(done){
-			if(done){wmDone();}
-			else{wmInstall();}
+		wmMsg("HEN АКТИВЕН",prog(5));
+		wmGet(D+"/installed.png",function(done){
+			if(done){wmWall();}else{wmIcon();}
 		},4000);
 	},3000);
 }
